@@ -11,6 +11,7 @@ import time
 import tkinter as tk
 import webbrowser
 from gallery import remember, show as show_gallery
+from inoculant_bridge import InoculantBridge
 from tkinter import filedialog
 
 import customtkinter as ctk
@@ -203,6 +204,8 @@ class Window:
         self.bar.pack(fill="x", padx=14, pady=(4, 2))
         self.status = ctk.CTkLabel(side, text="", text_color="gray65", wraplength=280, justify="left")
         self.status.pack(anchor="w", padx=14)
+        self.inoc = InoculantBridge(self.root, lambda t: self.status.configure(text=t))
+        self.inoc.button(side)
         row = ctk.CTkFrame(side, fg_color="transparent")
         row.pack(fill="x", padx=14, pady=(10, 0))
         self.save_btn = ctk.CTkButton(row, text="Save  (Ctrl+S)", command=self.save, state="disabled")
@@ -304,7 +307,7 @@ class Window:
         path = path or filedialog.askopenfilename(title="A photo with a face", filetypes=IMAGE_TYPES)
         if not path:
             return
-        image = read_rgb(path)
+        image = read_rgb(self.inoc.incoming(path))
         if image is None:
             self.status.configure(text=f"Can't read {os.path.basename(path)}")
             return
@@ -354,7 +357,7 @@ class Window:
                                             initialdir=os.path.dirname(self.photo_path or HERE),
                                             initialfile=f"{stem}_{tag}.png",
                                             filetypes=[("PNG", "*.png"), ("JPEG", "*.jpg")])
-        if path and write_rgb(path, self.result):
+        if path and self.inoc.write(path, lambda p: write_rgb(p, self.result)):
             self.status.configure(text=f"Saved {os.path.basename(path)}")
             remember(path, "Chronos")
 

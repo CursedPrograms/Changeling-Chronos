@@ -101,6 +101,17 @@ Changeling's look: **Before** and **After** side by side, the controls on the ri
    youngest end, FairFace's reading of the face's own group went from 0.00-0.03 to 0.98-1.00 (the East Asian
    face, which never drifted, stays at 0.99). It's always on when FairFace is sure of the face (`--keep-race`).
 
+## Inoculant
+
+**Inoculant: poison / cure...** in the side panel (when [Inoculant](https://github.com/CursedPrograms/Inoculant) is installed):
+
+- **Save with poison:** saved pictures get an almost invisible cloak on the faces, against face swaps and face
+  recognition. Inoculant's report (how far the face moved from you) shows in the status line.
+- **Cure poison when I open a photo:** photos you open are checked for a cloak and washed with Inoculant's
+  purifiers first.
+- Strength, steps, texture, colour, robustness and the cure's JPEG quality, blur and shrink are sliders.
+- The settings are shared by every Changeling.
+
 ## Licenses
 
 The code is MIT (e4e and rosinality's stylegan2-pytorch are MIT). The pretrained StyleGAN2 FFHQ weights are
