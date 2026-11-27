@@ -14,8 +14,12 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import tkinter as tk
 
-import customtkinter as ctk
+try:  # the Changeling apps use CustomTkinter; the Studio is plain Tk, so the settings window works in both
+    import customtkinter as ctk
+except ImportError:
+    ctk = None
 
 DEFAULTS = {"poison": False, "cure": False, "strength": 4.0, "steps": 40, "texture": 0.6, "colour": 0.5,
             "robustness": 0.5, "jpeg": 75, "blur": 0.0, "shrink": 100}
@@ -100,6 +104,10 @@ class InoculantBridge:
 
     # ---- the button and its settings window ----
     def button(self, parent):
+        if ctk is None:
+            b = tk.Button(parent, text="Inoculant: poison / cure...", command=self.show)
+            b.pack(fill="x", padx=12, pady=(8, 0))
+            return b
         b = ctk.CTkButton(parent, text="Inoculant: poison / cure...", fg_color="transparent", border_width=1,
                           command=self.show)
         b.pack(fill="x", padx=12, pady=(8, 0))
@@ -109,6 +117,8 @@ class InoculantBridge:
         if self.window is not None and self.window.winfo_exists():
             self.window.lift()
             return
+        if ctk is None:
+            return self._show_tk()
         top = self.window = ctk.CTkToplevel(self.root)
         top.title("Inoculant")
         top.geometry("380x560")
@@ -139,6 +149,34 @@ class InoculantBridge:
                 self._store()
             s.configure(command=moved)
             s.pack(fill="x", padx=16)
+        top.after(100, top.lift)
+
+    def _show_tk(self):
+        """The same settings window in plain Tk (the Studio), in the Changeling greys."""
+        bg, fg, dim = "#242424", "#e6e6e6", "#9a9a9a"
+        top = self.window = tk.Toplevel(self.root, bg=bg)
+        top.title("Inoculant")
+        top.geometry("380x600")
+        tk.Label(top, text="Inoculant", bg=bg, fg=fg, font=("Segoe UI", 16, "bold")).pack(anchor="w", padx=16, pady=(14, 0))
+        tk.Label(top, text="An almost invisible cloak on the faces in a picture, against face swaps and face "
+                           "recognition; and the antidote for pictures coming in.",
+                 bg=bg, fg=dim, wraplength=340, justify="left").pack(anchor="w", padx=16)
+        if not find_cli():
+            tk.Label(top, text="Inoculant isn't installed: get it from github.com/CursedPrograms/Inoculant.",
+                     bg=bg, fg="#ffb35c", wraplength=340, justify="left").pack(anchor="w", padx=16, pady=(6, 0))
+        for key, text in [("poison", "Save with poison"), ("cure", "Cure poison when I open a photo")]:
+            var = tk.BooleanVar(value=self.s[key])
+            tk.Checkbutton(top, text=text, variable=var, bg=bg, fg=fg, selectcolor="#2b2b2b", activebackground=bg,
+                           activeforeground=fg, command=lambda k=key, v=var: (self.s.__setitem__(k, v.get()), self._store())
+                           ).pack(anchor="w", padx=12, pady=(8, 0))
+        for key, label, lo, hi, n, fmt in SLIDERS:
+            step = (hi - lo) / n
+            s = tk.Scale(top, from_=lo, to=hi, resolution=step, orient="horizontal", label=label, bg=bg, fg=fg,
+                         troughcolor="#2b2b2b", highlightthickness=0, activebackground="#e0408a",
+                         command=lambda v, key=key: (self.s.__setitem__(key, int(round(float(v))) if key in ("steps", "jpeg", "shrink")
+                                                                          else round(float(v), 2)), self._store()))
+            s.set(self.s[key])
+            s.pack(fill="x", padx=16, pady=(4, 0))
         top.after(100, top.lift)
 
     # ---- in and out ----
